@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Hệ thống Ôn tập GDKTPL 12</title>
+  
+  <!-- Nhúng Font Quicksand -->
+  <link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@500;600;700;800&display=swap" rel="stylesheet">
+  
+  <!-- Nhúng Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  
+  <!-- Nhúng React và ReactDOM -->
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  
+  <!-- Nhúng Babel để chạy JSX trong trình duyệt -->
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+  <style>
+    body {
+      font-family: 'Quicksand', sans-serif;
+    }
+    .custom-scrollbar::-webkit-scrollbar { width: 8px; }
+    .custom-scrollbar::-webkit-scrollbar-track { background: #f1f1f1; border-radius: 4px; }
+    .custom-scrollbar::-webkit-scrollbar-thumb { background: #FBC02D; border-radius: 4px; }
+    .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: #e0a800; }
+    .animate-fade-in { animation: fadeIn 0.5s ease-out forwards; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState, useEffect } = React;
+
+    // --- CÁC BIỂU TƯỢNG (ICONS) ---
+    const Icon = ({ children, className, style }) => (
+      <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className} style={style}>
+        {children}
+      </svg>
+    );
+    const HomeIcon = (props) => <Icon {...props}><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></Icon>;
+    const PlayIcon = (props) => <Icon {...props}><polygon points="5 3 19 12 5 21 5 3"></polygon></Icon>;
+    const ChevronRightIcon = (props) => <Icon {...props}><polyline points="9 18 15 12 9 6"></polyline></Icon>;
+    const ChevronLeftIcon = (props) => <Icon {...props}><polyline points="15 18 9 12 15 6"></polyline></Icon>;
+    const BookOpenIcon = (props) => <Icon {...props}><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path></Icon>;
+    const AwardIcon = (props) => <Icon {...props}><circle cx="12" cy="8" r="7"></circle><polyline points="8.21 13.89 7 23 12 20 17 23 15.79 13.88"></polyline></Icon>;
+    const CheckCircleIcon = (props) => <Icon {...props}><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></Icon>;
+    const RotateCcwIcon = (props) => <Icon {...props}><polyline points="1 4 1 10 7 10"></polyline><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"></path></Icon>;
+
+    // --- MOCK DATA ---
+    const LESSONS = [
+      "Bài 1: Tăng trưởng và phát triển kinh tế",
+      "Bài 2: Hội nhập kinh tế quốc tế",
+      "Bài 3: Bảo hiểm",
+      "Bài 4: An sinh xã hội",
+      "Bài 5: Lập kế hoạch kinh doanh",
+      "Bài 6: Trách nhiệm xã hội của doanh nghiệp",
+      "Bài 7: Quản lý thu, chi trong gia đình",
+      "Bài 8: Quyền và nghĩa vụ về kinh doanh và nộp thuế",
+      "Bài 9: Quyền sở hữu tài sản và tôn trọng tài sản người khác",
+      "Bài 10: Quyền và nghĩa vụ trong hôn nhân và gia đình",
+      "Bài 11: Quyền và nghĩa vụ trong học tập",
+      "Bài 12: Bảo vệ, chăm sóc sức khoẻ và an sinh xã hội",
+      "Bài 13: Bảo vệ di sản văn hoá, môi trường và tài nguyên",
+      "Bài 14: Một số vấn đề chung về pháp luật quốc tế",
+      "Bài 15: Công pháp quốc tế về dân cư, lãnh thổ và chủ quyền",
+      "Bài 16: Nguyên tắc WTO và hợp đồng thương mại quốc tế"
+    ].map((name, index) => ({ id: index + 1, name }));
+
+    const MOCK_QUESTIONS = [
+      {
+        id: 'q1', lessonId: 1, type: 'mcq', level: 'Nhận biết',
+        question: 'Chỉ tiêu nào sau đây phản ánh tổng giá trị bằng tiền của tất cả hàng hoá và dịch vụ cuối cùng được sản xuất ra trên lãnh thổ một nước trong một thời kì nhất định?',
+        options: ['A. Tổng thu nhập quốc nội (GNI).', 'B. Tổng sản phẩm quốc nội (GDP).', 'C. Chỉ số phát triển con người (HDI).', 'D. Thu nhập bình quân đầu người.'],
+        correctAnswer: 1
+      },
+      {
+        id: 'q2', lessonId: 1, type: 'mcq', level: 'Thông hiểu',
+        question: 'Phát triển kinh tế không bao gồm nội dung nào dưới đây?',
+        options: ['A. Sự gia tăng quy mô sản lượng kinh tế.', 'B. Sự chuyển dịch cơ cấu kinh tế theo hướng hợp lí.', 'C. Sự suy giảm chất lượng giáo dục và y tế.', 'D. Sự tiến bộ về mặt xã hội và môi trường.'],
+        correctAnswer: 2
+      },
+      {
+        id: 'q3', lessonId: 1, type: 'mcq', level: 'Vận dụng',
+        question: 'Trong điều kiện dân số có xu hướng tăng lên, nếu tốc độ tăng dân số nhanh hơn tốc độ tăng trưởng kinh tế thì:',
+        options: ['A. Thu nhập bình quân đầu người sẽ tăng.', 'B. Chất lượng cuộc sống của người dân được nâng cao.', 'C. Mức sống bình quân của người dân có xu hướng giảm xuống.', 'D. Cơ cấu nền kinh tế chuyển dịch theo hướng tích cực.'],
+        correctAnswer: 2
+      },
+      {
+        id: 'q4', lessonId: 1, type: 'long_text', level: 'Vận dụng cao',
+        info: `Chiến lược phát triển kinh tế - xã hội 10 năm 2021-2030 của Việt Nam đặt mục tiêu phấn đấu đến năm 2030:\n1. Việt Nam là nước đang phát triển có công nghiệp hiện đại, thu nhập trung bình cao.\n2. Tốc độ tăng trưởng GDP bình quân khoảng 7%/năm.\n3. GDP bình quân đầu người đến năm 2030 đạt khoảng 7.500 USD.\n4. Tỉ trọng công nghiệp chế biến, chế tạo đạt khoảng 30% GDP, kinh tế số đạt khoảng 30% GDP.\n5. Phát huy nhân tố con người, lấy con người làm trung tâm, chủ thể, nguồn lực quan trọng nhất.\n6. Thực hiện tiến bộ và công bằng xã hội ngay trong từng bước và từng chính sách phát triển.\n7. Kết hợp chặt chẽ giữa phát triển kinh tế với phát triển văn hoá, xã hội, bảo vệ môi trường.\n8. Xây dựng nền kinh tế độc lập, tự chủ trên cơ sở làm chủ công nghệ và chủ động hội nhập.\n9. Khơi dậy khát vọng phát triển đất nước phồn vinh, hạnh phúc.\n10. Tăng cường đầu tư cho khoa học, công nghệ và đổi mới sáng tạo.\n11. Hoàn thiện hệ thống an sinh xã hội, chăm sóc sức khoẻ nhân dân.\n12. Đảm bảo vững chắc an ninh quốc phòng trong mọi tình huống.\n13. Mục tiêu cuối cùng là mang lại cuộc sống ấm no cho nhân dân.`,
+        question: 'Dựa vào thông tin trên, định hướng phát triển kinh tế của Việt Nam phản ánh mối quan hệ nào sau đây?',
+        options: [
+          'A. Tăng trưởng kinh tế bằng mọi giá để đạt mục tiêu thu nhập.',
+          'B. Gắn tăng trưởng kinh tế với phát triển bền vững, tiến bộ xã hội.',
+          'C. Chỉ tập trung vào công nghiệp mà bỏ qua các ngành khác.',
+          'D. Phụ thuộc hoàn toàn vào nguồn vốn và công nghệ nước ngoài.'
+        ],
+        correctAnswer: 1
+      },
+      {
+        id: 'q5', lessonId: 1, type: 'true_false', level: 'Thông hiểu',
+        info: `Đọc đoạn thông tin sau về tình hình phát triển kinh tế của một quốc gia X:\nTrong giai đoạn 2015-2023, quốc gia X ghi nhận mức tăng trưởng GDP bình quân 6.5%/năm. Tuy nhiên, tỉ lệ nghèo đa chiều giảm rất chậm, hệ số bất bình đẳng thu nhập (Gini) tăng từ 0.35 lên 0.42. Cùng với đó, diện tích rừng tự nhiên suy giảm mạnh do khai thác khoáng sản và phát triển thuỷ điện thiếu quy hoạch. Chất lượng không khí tại các đô thị lớn thường xuyên ở mức báo động đỏ. Dù tổng sản lượng nền kinh tế tăng lên, nhưng tuổi thọ trung bình và số năm đi học bình quân của người dân ở các vùng nông thôn hầu như không thay đổi.`,
+        question: 'Hãy xác định các nhận định sau đây là Đúng hay Sai khi nói về quốc gia X:',
+        statements: [
+          { text: 'A. Quốc gia X đã đạt được sự phát triển kinh tế toàn diện và bền vững.', isTrue: false },
+          { text: 'B. Có sự gia tăng quy mô nền kinh tế (tăng trưởng) nhưng thiếu đi sự tiến bộ xã hội.', isTrue: true },
+          { text: 'C. Việc tăng trưởng GDP luôn luôn kéo theo sự cải thiện chất lượng môi trường.', isTrue: false },
+          { text: 'D. Sự phân hoá giàu nghèo tại quốc gia X đang có xu hướng gia tăng.', isTrue: true }
+        ]
+      }
+    ];
+
+    const generateQuestions = () => {
+      let questions = [...MOCK_QUESTIONS];
+      for(let i = 0; i < 35; i++) {
+        questions.push({
+          ...MOCK_QUESTIONS[i % 5],
+          id: `gen_q${i + 6}`,
+          lessonId: (i % 16) + 1
+        });
+      }
+      return questions;
+    };
+
+    const ALL_QUESTIONS = generateQuestions();
+
+    const COLORS = {
+      blue: '#1A237E',   
+      yellow: '#FBC02D', 
+      pink: '#C2185B',   
+      bg: '#F5F7FA',     
+    };
+
+    function AppKTPL() {
+      const [currentView, setCurrentView] = useState('home'); 
+      const [selectedLesson, setSelectedLesson] = useState(null);
+      const [quizQuestions, setQuizQuestions] = useState([]);
+      const [currentIndex, setCurrentIndex] = useState(0);
+      const [userAnswers, setUserAnswers] = useState({});
+      const [score, setScore] = useState({ correct: 0, total: 0 });
+
+      const handleStartQuiz = (lessonId) => {
+        let questionsToPlay = [];
+        if (lessonId === 'random') {
+          questionsToPlay = [...ALL_QUESTIONS].sort(() => 0.5 - Math.random()).slice(0, 40);
+        } else {
+          questionsToPlay = ALL_QUESTIONS.filter(q => q.lessonId === lessonId).slice(0, 40);
+        }
+        
+        setQuizQuestions(questionsToPlay);
+        setCurrentIndex(0);
+        setUserAnswers({});
+        setSelectedLesson(lessonId);
+        setCurrentView('quiz');
+        window.scrollTo(0, 0);
+      };
+
+      const handleSelectOption = (qIndex, optionIndex) => {
+        setUserAnswers(prev => ({ ...prev, [qIndex]: optionIndex }));
+      };
+
+      const handleSelectTF = (qIndex, statementIndex, value) => {
+        setUserAnswers(prev => {
+          const currentQAnswer = prev[qIndex] || {};
+          return {
+            ...prev,
+            [qIndex]: { ...currentQAnswer, [statementIndex]: value }
+          };
+        });
+      };
+
+      const calculateScore = () => {
+        let correctCount = 0;
+        quizQuestions.forEach((q, index) => {
+          const ans = userAnswers[index];
+          if (q.type === 'mcq' || q.type === 'long_text') {
+            if (ans === q.correctAnswer) correctCount++;
+          } else if (q.type === 'true_false') {
+            if (ans) {
+              let isAllCorrect = true;
+              q.statements.forEach((stmt, sIdx) => {
+                if (ans[sIdx] !== stmt.isTrue) isAllCorrect = false;
+              });
+              if (isAllCorrect && Object.keys(ans).length === q.statements.length) {
+                correctCount++;
+              }
+            }
+          }
+        });
+        setScore({ correct: correctCount, total: quizQuestions.length });
+        setCurrentView('result');
+        window.scrollTo(0, 0);
+      };
+
+      const renderHome = () => (
+        <div className="max-w-6xl mx-auto px-4 py-8 animate-fade-in">
+          <div className="text-center bg-white rounded-3xl p-8 mb-10 shadow-xl border-t-8" style={{ borderColor: COLORS.pink }}>
+            <h2 className="text-3xl md:text-5xl font-extrabold mb-4" style={{ color: COLORS.blue }}>
+              🎉 HỆ THỐNG ÔN TẬP GDKTPL 12 🎉
+            </h2>
+            <p className="text-lg md:text-xl text-gray-600 mb-8 font-semibold">
+              Chuẩn bị hành trang vững chắc cho kỳ thi với hàng trăm câu hỏi bám sát chương trình mới!
+            </p>
+            <button 
+              onClick={() => handleStartQuiz('random')}
+              className="group relative inline-flex items-center justify-center px-8 py-4 text-lg md:text-2xl font-bold text-white transition-all duration-200 rounded-full shadow-lg hover:scale-105 hover:shadow-xl focus:outline-none focus:ring-4 focus:ring-pink-300 w-full md:w-auto"
+              style={{ backgroundColor: COLORS.pink }}
+            >
+              <PlayIcon className="w-8 h-8 mr-3 group-hover:animate-bounce" />
+              BẮT ĐẦU HỌC NGAY
+            </button>
+          </div>
+
+          <h3 className="text-2xl font-bold mb-6 flex items-center" style={{ color: COLORS.blue }}>
+            <BookOpenIcon className="mr-3" style={{ color: COLORS.yellow }} /> 
+            CHỌN BÀI HỌC CỤ THỂ
+          </h3>
+          
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+            {LESSONS.map(lesson => (
+              <div 
+                key={lesson.id}
+                onClick={() => handleStartQuiz(lesson.id)}
+                className="bg-white rounded-2xl p-6 cursor-pointer transform transition-all duration-300 hover:-translate-y-2 hover:shadow-2xl border-b-4 flex flex-col justify-between"
+                style={{ borderColor: COLORS.blue, boxShadow: '0 4px 15px rgba(0,0,0,0.05)' }}
+              >
+                <div className="text-4xl mb-4" style={{ color: COLORS.yellow }}>📚</div>
+                <h4 className="font-bold text-lg mb-2" style={{ color: COLORS.blue }}>{lesson.name}</h4>
+                <div className="mt-4 flex justify-between items-center text-sm font-semibold text-gray-500 bg-gray-50 p-2 rounded-lg">
+                  <span>40 Câu hỏi</span>
+                  <span style={{ color: COLORS.pink }}>Làm bài ➔</span>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      );
+
+      const renderQuiz = () => {
+        if (quizQuestions.length === 0) return <div className="text-center mt-10">Đang tải câu hỏi...</div>;
+        
+        const currentQ = quizQuestions[currentIndex];
+        const progress = ((currentIndex + 1) / quizQuestions.length) * 100;
+
+        return (
+          <div className="max-w-4xl mx-auto px-4 py-8 flex flex-col animate-fade-in">
+            <div className="flex justify-between items-center mb-6">
+              <button onClick={() => setCurrentView('home')} className="flex items-center text-gray-600 hover:text-red-500 font-bold transition-colors">
+                <HomeIcon className="w-5 h-5 mr-1"/> Thoát
+              </button>
+              <div className="font-bold px-4 py-1 rounded-full text-white shadow" style={{ backgroundColor: COLORS.yellow, color: COLORS.blue }}>
+                {currentQ.level.toUpperCase()}
+              </div>
+            </div>
+
+            <div className="w-full bg-gray-200 rounded-full h-3 mb-8 overflow-hidden shadow-inner">
+              <div 
+                className="h-3 rounded-full transition-all duration-500 ease-out" 
+                style={{ width: `${progress}%`, backgroundColor: COLORS.pink }}
+              ></div>
+            </div>
+
+            <div className="bg-white rounded-3xl p-6 md:p-10 shadow-2xl flex-grow mb-8 border-t-8 border-blue-800" style={{ borderColor: COLORS.blue }}>
+              <div className="flex items-center justify-between mb-6">
+                <h2 className="text-2xl font-extrabold" style={{ color: COLORS.pink }}>Câu hỏi {currentIndex + 1}/{quizQuestions.length}</h2>
+              </div>
+
+              <div className="mb-8">
+                {currentQ.info && (
+                  <div className="mb-6 p-5 rounded-2xl border-2 border-dashed shadow-sm text-lg text-gray-800 leading-relaxed whitespace-pre-wrap max-h-72 overflow-y-auto custom-scrollbar" 
+                       style={{ backgroundColor: '#FFFDE7', borderColor: COLORS.yellow }}>
+                    {currentQ.info}
+                  </div>
+                )}
+                <p className="text-xl md:text-2xl font-bold leading-relaxed" style={{ color: COLORS.blue }}>
+                  {currentQ.question}
+                </p>
+              </div>
+
+              {(currentQ.type === 'mcq' || currentQ.type === 'long_text') && (
+                <div className="space-y-4">
+                  {currentQ.options.map((opt, i) => {
+                    const isSelected = userAnswers[currentIndex] === i;
+                    return (
+                      <button
+                        key={i}
+                        onClick={() => handleSelectOption(currentIndex, i)}
+                        className={`w-full text-left p-4 rounded-xl text-lg font-semibold transition-all duration-200 border-2 
+                          ${isSelected 
+                            ? 'border-transparent text-white shadow-lg transform scale-[1.02]' 
+                            : 'border-gray-200 text-gray-700 hover:border-blue-500 hover:bg-blue-50'}`}
+                        style={isSelected ? { backgroundColor: COLORS.blue } : {}}
+                      >
+                        {opt}
+                      </button>
+                    )
+                  })}
+                </div>
+              )}
+
+              {currentQ.type === 'true_false' && (
+                <div className="space-y-4">
+                  {currentQ.statements.map((stmt, i) => {
+                    const currentAnsObj = userAnswers[currentIndex] || {};
+                    const currentVal = currentAnsObj[i];
+                    return (
+                      <div key={i} className="flex flex-col sm:flex-row justify-between items-start sm:items-center bg-gray-50 p-4 rounded-xl border border-gray-200 gap-4">
+                        <span className="text-lg font-semibold flex-1 text-gray-800">{stmt.text}</span>
+                        <div className="flex gap-3 w-full sm:w-auto shrink-0">
+                          <button 
+                            onClick={() => handleSelectTF(currentIndex, i, true)}
+                            className={`flex-1 sm:flex-none px-6 py-2 rounded-lg font-bold border-2 transition-all ${currentVal === true ? 'bg-green-500 border-green-500 text-white shadow-md' : 'border-gray-300 text-gray-600 hover:border-green-400 hover:text-green-500'}`}
+                          >
+                            ĐÚNG
+                          </button>
+                          <button 
+                            onClick={() => handleSelectTF(currentIndex, i, false)}
+                            className={`flex-1 sm:flex-none px-6 py-2 rounded-lg font-bold border-2 transition-all ${currentVal === false ? 'bg-red-500 border-red-500 text-white shadow-md' : 'border-gray-300 text-gray-600 hover:border-red-400 hover:text-red-500'}`}
+                          >
+                            SAI
+                          </button>
+                        </div>
+                      </div>
+                    )
+                  })}
+                </div>
+              )}
+            </div>
+
+            <div className="flex justify-between items-center font-bold">
+              <button 
+                onClick={() => setCurrentIndex(prev => Math.max(0, prev - 1))}
+                disabled={currentIndex === 0}
+                className={`flex items-center px-4 md:px-6 py-3 rounded-xl transition-all ${currentIndex === 0 ? 'opacity-50 cursor-not-allowed bg-gray-200 text-gray-500' : 'bg-white shadow hover:bg-gray-100 text-gray-800'}`}
+              >
+                <ChevronLeftIcon className="mr-1 md:mr-2 w-5 h-5"/> <span className="hidden md:inline">QUAY LẠI</span>
+              </button>
+
+              {currentIndex < quizQuestions.length - 1 ? (
+                <button 
+                  onClick={() => setCurrentIndex(prev => prev + 1)}
+                  className="flex items-center px-6 md:px-8 py-3 rounded-xl text-white shadow-lg hover:shadow-xl transition-all hover:scale-105"
+                  style={{ backgroundColor: COLORS.yellow, color: COLORS.blue }}
+                >
+                  <span className="hidden md:inline">CÂU TIẾP THEO</span> <span className="md:hidden">TIẾP</span> <ChevronRightIcon className="ml-1 md:ml-2 w-5 h-5"/>
+                </button>
+              ) : (
+                <button 
+                  onClick={calculateScore}
+                  className="flex items-center px-6 md:px-8 py-3 rounded-xl text-white shadow-lg hover:shadow-xl transition-all hover:scale-105 animate-pulse"
+                  style={{ backgroundColor: COLORS.pink }}
+                >
+                  NỘP BÀI <CheckCircleIcon className="ml-2 w-5 h-5"/>
+                </button>
+              )}
+            </div>
+          </div>
+        );
+      };
+
+      const renderResult = () => {
+        const percentage = Math.round((score.correct / score.total) * 100);
+        let message = "Cố gắng lên nhé!";
+        let emoji = "💪";
+        if (percentage >= 80) { message = "Xuất sắc! Bạn nắm kiến thức rất vững!"; emoji = "🏆"; }
+        else if (percentage >= 50) { message = "Làm tốt lắm! Ôn tập thêm một chút nữa nhé."; emoji = "🌟"; }
+
+        return (
+          <div className="max-w-2xl mx-auto px-4 py-16 text-center animate-fade-in">
+            <div className="bg-white rounded-[3rem] p-10 shadow-2xl border-8" style={{ borderColor: COLORS.yellow }}>
+              <AwardIcon className="w-24 h-24 mx-auto mb-6" style={{ color: COLORS.yellow }} />
+              <h2 className="text-4xl font-extrabold mb-2" style={{ color: COLORS.blue }}>KẾT QUẢ CỦA BẠN</h2>
+              <p className="text-xl text-gray-600 mb-8 font-semibold">{message} {emoji}</p>
+              
+              <div className="relative w-48 h-48 mx-auto mb-8 flex items-center justify-center rounded-full border-[12px]" style={{ borderColor: COLORS.pink }}>
+                <div className="text-center">
+                  <div className="text-5xl font-black" style={{ color: COLORS.blue }}>{score.correct}</div>
+                  <div className="text-xl font-bold text-gray-500">/ {score.total}</div>
+                </div>
+              </div>
+
+              <div className="flex flex-col sm:flex-row justify-center gap-4">
+                <button 
+                  onClick={() => setCurrentView('home')}
+                  className="flex items-center justify-center px-8 py-4 rounded-full font-bold text-lg bg-gray-200 text-gray-800 hover:bg-gray-300 transition-all"
+                >
+                  <HomeIcon className="mr-2"/> Về Trang Chủ
+                </button>
+                <button 
+                  onClick={() => handleStartQuiz(selectedLesson)}
+                  className="flex items-center justify-center px-8 py-4 rounded-full font-bold text-lg text-white shadow-lg hover:scale-105 transition-all"
+                  style={{ backgroundColor: COLORS.blue }}
+                >
+                  <RotateCcwIcon className="mr-2"/> Làm Lại Bài Này
+                </button>
+              </div>
+            </div>
+          </div>
+        );
+      };
+
+      return (
+        <div className="min-h-screen pb-12" style={{ backgroundColor: COLORS.bg }}>
+          <header className="py-4 shadow-md sticky top-0 z-50 bg-white">
+            <div className="max-w-6xl mx-auto px-4 flex items-center justify-center md:justify-start">
+              <BookOpenIcon className="w-8 h-8 mr-3" style={{ color: COLORS.pink }} />
+              <h1 className="text-2xl font-extrabold tracking-tight" style={{ color: COLORS.blue }}>
+                ÔN TẬP GDKTPL 12
+              </h1>
+            </div>
+          </header>
+          <main>
+            {currentView === 'home' && renderHome()}
+            {currentView === 'quiz' && renderQuiz()}
+            {currentView === 'result' && renderResult()}
+          </main>
+        </div>
+      );
+    }
+
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(<AppKTPL />);
+  </script>
+</body>
+</html>
